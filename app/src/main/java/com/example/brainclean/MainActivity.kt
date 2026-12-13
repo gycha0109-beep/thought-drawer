@@ -25,8 +25,9 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -93,7 +94,6 @@ class MainActivity : ComponentActivity() {
 fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
     val context = LocalContext.current
     var section by rememberSaveable { mutableStateOf("thoughts") }
-    var isSearchExpanded by remember { mutableStateOf(false) }
     var hasNotificationRuntimePermission by remember {
         mutableStateOf(CaptureNotificationManager.hasRuntimePermission(context))
     }
@@ -274,39 +274,29 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                     listOf(ThoughtTab.INBOX to "미분류", ThoughtTab.TODAY to "오늘", ThoughtTab.LATER to "나중에", ThoughtTab.DONE to "완료").forEach { (tab, label) ->
                         FilterChip(
                             selected = currentTab == tab,
-                            onClick = { thoughtViewModel.updateSelectedTab(tab); isSearchExpanded = false },
+                            onClick = { thoughtViewModel.updateSelectedTab(tab) },
                             modifier = Modifier.testTag("tab_" + tab.name.lowercase()),
                             label = { Text(label) }
                         )
                     }
                 }
-                SearchBar(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .testTag("search_bar"),
-                    inputField = {
-                        SearchBarDefaults.InputField(
-                            modifier = Modifier.testTag("search_input"),
-                            query = searchQuery,
-                            onQueryChange = {
-                                thoughtViewModel.updateSearchQuery(currentTab, it)
-                            },
-                            onSearch = { isSearchExpanded = false },
-                            expanded = isSearchExpanded,
-                            onExpandedChange = { isSearchExpanded = it },
-                            placeholder = { Text("생각 검색") }
-                        )
-                    },
-                    expanded = isSearchExpanded,
-                    onExpandedChange = { isSearchExpanded = it }
-                ) {}
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { thoughtViewModel.updateSearchQuery(currentTab, it) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("search_input"),
+                    placeholder = { Text("생각 검색") },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) TextButton(onClick = { thoughtViewModel.updateSearchQuery(currentTab, "") }) { Text("지우기") }
+                    }
+                )
 
                 if (selectedThoughtIds.isEmpty()) {
                     androidx.compose.foundation.layout.Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
@@ -329,8 +319,8 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                         )
                     }
                 }
-            }
                 }
+            }
         },
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
@@ -344,11 +334,11 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
         },
         bottomBar = {
             NavigationBar {
-                listOf(Triple("thoughts", "▤", "생각"), Triple("people", "♙", "사람"), Triple("settings", "⚙", "설정")).forEach { (key, symbol, title) ->
+                listOf(Triple("thoughts", R.drawable.ic_nav_thought, "생각"), Triple("people", R.drawable.ic_nav_person, "사람"), Triple("settings", R.drawable.ic_nav_settings, "설정")).forEach { (key, symbol, title) ->
                     NavigationBarItem(
                         selected = section == key,
-                        onClick = { section = key; clearSelection(); isSearchExpanded = false },
-                        icon = { Text(symbol, style = MaterialTheme.typography.titleLarge) },
+                        onClick = { section = key; clearSelection() },
+                        icon = { Icon(painterResource(symbol), contentDescription = null) },
                         label = { Text(title) }
                     )
                 }
@@ -356,6 +346,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
         }
     ) { innerPadding ->
         Surface(
+            color = MaterialTheme.colorScheme.background,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -422,8 +413,8 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                     onDeleteThought = ::handleDelete,
                     onEditThought = thoughtViewModel::updateThoughtContent
                 )
+                }
             }
         }
     }
-}
 }
