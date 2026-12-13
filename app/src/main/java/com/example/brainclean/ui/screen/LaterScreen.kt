@@ -35,26 +35,24 @@ fun LaterScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text("Later")
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 16.dp)
                 .testTag("later_list"),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(
                     thought = thought,
-                    metadataText = formatThoughtTimestamp("Created", thought.createdAt),
+                    metadataText = formatThoughtTimestamp("기록", thought.createdAt),
                     isSelectionMode = selectedThoughtIds.isNotEmpty(),
                     isSelected = thought.id in selectedThoughtIds,
                     onToggleSelection = { onToggleSelection(thought.id) },
                     onStartSelection = { onStartSelection(thought.id) },
-                    firstButtonText = "Inbox",
-                    secondButtonText = "Today",
+                    firstButtonText = "미분류",
+                    secondButtonText = "오늘",
                     onFirstClick = { onMoveToInbox(thought.id) },
                     onSecondClick = { onMoveToToday(thought.id) },
                     onDoneClick = { onMarkDone(thought) },
