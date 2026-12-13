@@ -7,6 +7,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -40,11 +42,12 @@ private val Dark = darkColorScheme(
 fun BrainCleanTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    readingSize: Int = readReadingSize(LocalContext.current),
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) Dark else Light,
-        typography = Typography,
+        typography = drawerTypography(when (readingSize) { 1 -> 1.1f; 2 -> 1.2f; else -> 1f }),
         shapes = Shapes(
             small = RoundedCornerShape(10.dp),
             medium = RoundedCornerShape(16.dp),
@@ -52,4 +55,11 @@ fun BrainCleanTheme(
         ),
         content = content
     )
+}
+
+fun readReadingSize(context: Context): Int =
+    context.getSharedPreferences("drawer_display", Context.MODE_PRIVATE).getInt("reading_size", 0).coerceIn(0, 2)
+
+fun saveReadingSize(context: Context, size: Int) {
+    context.getSharedPreferences("drawer_display", Context.MODE_PRIVATE).edit().putInt("reading_size", size.coerceIn(0, 2)).apply()
 }
