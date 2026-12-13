@@ -7,15 +7,16 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,7 @@ import com.example.brainclean.model.Thought
 import java.text.DateFormat
 import java.util.Calendar
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ThoughtItem(
     thought: Thought,
@@ -64,9 +65,9 @@ fun ThoughtItem(
     enableReminder: Boolean = true
 ) {
     val context = LocalContext.current
+    var showMenu by remember(thought.id) { mutableStateOf(false) }
     var isEditing by remember(thought.id) { mutableStateOf(false) }
     var editedText by remember(thought.id, thought.content) { mutableStateOf(thought.content) }
-    var isReminderDetailsVisible by remember(thought.id, thought.remindAt) { mutableStateOf(false) }
     val reminderFormatter = remember {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
     }
@@ -173,7 +174,7 @@ fun ThoughtItem(
         .semantics {
             customActions = accessibilityActions
         }
-        .padding(vertical = 3.dp)
+        .padding(vertical = 1.dp)
 
     val cardColors = CardDefaults.cardColors(
         containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
@@ -195,6 +196,7 @@ fun ThoughtItem(
                     value = editedText,
                     onValueChange = { editedText = it },
                     modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
                     label = { Text("생각 수정") }
                 )
 
@@ -242,7 +244,7 @@ fun ThoughtItem(
                 }
 
                 if (enableReminder) {
-                    thought.remindAt?.takeIf { isReminderDetailsVisible }?.let {
+                    thought.remindAt?.let {
                         Text(
                             text = "알림: ${reminderFormatter.format(it)}",
                             modifier = Modifier.padding(top = 3.dp),
@@ -253,110 +255,38 @@ fun ThoughtItem(
                 }
 
                 if (!isSelectionMode) {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
                     ) {
-                        TextButton(onClick = onFirstClick) {
-                            Text(firstButtonText)
-                        }
+                        TextButton(onClick = onFirstClick) { Text(firstButtonText) }
                         if (secondButtonText != null && onSecondClick != null) {
-                            TextButton(onClick = onSecondClick) {
-                                Text(secondButtonText)
-                            }
+                            TextButton(onClick = onSecondClick) { Text(secondButtonText) }
                         }
-                    }
-                }
-
-                if (!isSelectionMode) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(0.dp)
-                    ) {
-                        if (enableReminder && thought.remindAt != null) {
-                            IconButton(
-                                onClick = {
-                                    isReminderDetailsVisible = !isReminderDetailsVisible
-                                }
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_action_reminder_info),
-                                    contentDescription = if (isReminderDetailsVisible) {
-                                        "알림 정보 숨기기"
-                                    } else {
-                                        "알림 정보 보기"
-                                    }
-                                )
-                            }
-                        }
-
-                        if (enableReminder) {
-                            IconButton(
-                                onClick = {
-                                    openReminderPicker(
-                                        context = context,
-                                        initialReminder = thought.remindAt,
-                                        onReminderSelected = onSetReminder
-                                    )
-                                }
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_action_reminder_set),
-                                    contentDescription = if (thought.remindAt == null) {
-                                        "알림 설정"
-                                    } else {
-                                        "알림 변경"
-                                    }
-                                )
-                            }
-
-                            if (thought.remindAt != null) {
-                                IconButton(onClick = onClearReminder) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_action_reminder_clear),
-                                        contentDescription = "알림 해제"
-                                    )
-                                }
-                            }
-                        }
-
                         if (enableDoneAction) {
                             IconButton(onClick = onDoneClick) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_action_done),
-                                    contentDescription = "완료"
-                                )
+                                Icon(painterResource(R.drawable.ic_action_done), contentDescription = "완료", tint = MaterialTheme.colorScheme.primary)
                             }
                         }
-
-                        IconButton(onClick = { isEditing = true }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_action_edit),
-                                contentDescription = "생각 수정"
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                ThoughtShareLauncher.share(context, thought.content)
+                        Box {
+                            IconButton(onClick = { showMenu = true }) {
+                                Icon(painterResource(R.drawable.ic_action_more), contentDescription = "더보기")
                             }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_action_share),
-                                contentDescription = "공유"
-                            )
-                        }
-
-                        IconButton(onClick = onDeleteClick) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_action_delete),
-                                contentDescription = "삭제",
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                                DropdownMenuItem(text = { Text("수정") }, onClick = { showMenu = false; isEditing = true })
+                                if (enableReminder) {
+                                    DropdownMenuItem(text = { Text(if (thought.remindAt == null) "알림 설정" else "알림 변경") }, onClick = {
+                                        showMenu = false
+                                        openReminderPicker(context, thought.remindAt, onSetReminder)
+                                    })
+                                    if (thought.remindAt != null) {
+                                        DropdownMenuItem(text = { Text("알림 해제") }, onClick = { showMenu = false; onClearReminder() })
+                                    }
+                                }
+                                DropdownMenuItem(text = { Text("공유") }, onClick = { showMenu = false; ThoughtShareLauncher.share(context, thought.content) })
+                                DropdownMenuItem(text = { Text("삭제", color = MaterialTheme.colorScheme.error) }, onClick = { showMenu = false; onDeleteClick() })
+                            }
                         }
                     }
                 }
