@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -162,7 +163,10 @@ private fun QuickAddScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Text("새 생각", style = MaterialTheme.typography.headlineSmall)
+        Text("잊기 전에 편하게 남겨두세요.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(
+            minLines = 4,
             value = inputText,
             onValueChange = {
                 inputText = it
