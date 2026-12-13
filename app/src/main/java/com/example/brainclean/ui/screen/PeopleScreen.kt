@@ -62,14 +62,17 @@ fun PeopleScreen() {
             scope.launch {
                 try {
                     val imported = withContext(Dispatchers.IO) {
-                        context.contentResolver.query(uri, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_THUMBNAIL_URI), null, null, null)?.use {
-                            if (it.moveToFirst()) {
-                                val photo = it.getString(2)?.let { value ->
-                                    runCatching { readProfilePhoto(context.contentResolver, Uri.parse(value)) }.getOrNull()
-                                }
-                                PersonProfile(name = it.getString(0).orEmpty(), phone = it.getString(1).orEmpty(), photo = photo)
-                            } else null
+                        val basic = context.contentResolver.query(uri, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null)?.use {
+                            if (it.moveToFirst()) PersonProfile(name = it.getString(0).orEmpty(), phone = it.getString(1).orEmpty()) else null
                         }
+                        val thumbnail = runCatching {
+                            context.contentResolver.query(uri, arrayOf(Phone.PHOTO_THUMBNAIL_URI), null, null, null)?.use {
+                                if (it.moveToFirst()) it.getString(0)?.let { value ->
+                                    readProfilePhoto(context.contentResolver, Uri.parse(value))
+                                } else null
+                            }
+                        }.getOrNull()
+                        basic?.copy(photo = thumbnail)
                     }
                     if (imported != null) {
                         val digits = imported.phone.filter(Char::isDigit)
@@ -84,7 +87,7 @@ fun PeopleScreen() {
         }
     }
     val current = profile
-    BackHandler(enabled = current != null && !saving && !photoLoading) { profile = null }
+    BackHandler(enabled = current != null) { if (!saving && !photoLoading) profile = null }
     if (current != null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -95,7 +98,8 @@ fun PeopleScreen() {
             if (editing) {
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(enabled = !photoLoading && !saving, onClick = {
-                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        try { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    catch (e: Exception) { error = "사진 선택을 열 수 없습니다." }
                     }) { Text(if (photoLoading) "사진 불러오는 중…" else "사진 선택") }
                     if (current.photo != null) TextButton(enabled = !photoLoading && !saving, onClick = { profile = current.copy(photo = null) }) { Text("사진 제거") }
                 }
