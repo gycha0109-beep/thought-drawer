@@ -13,9 +13,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SettingsScreen(onNotificationClick: () -> Unit) {
+fun SettingsScreen(onNotificationClick: () -> Unit, readingSize: Int = 0, onReadingSizeChange: (Int) -> Unit = {}) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("글자 크기", style = MaterialTheme.typography.titleLarge)
+        Card {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("보통", "크게", "아주 크게").forEachIndexed { index, label ->
+                    OutlinedButton(
+                        onClick = { onReadingSizeChange(index) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        colors = if (readingSize == index) ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) else ButtonDefaults.outlinedButtonColors()
+                    ) { Text(if (readingSize == index) "✓ $label" else label) }
+                }
+                Text("선택한 크기가 앱에 바로 적용됩니다.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
         Text("빠른 기록", style = MaterialTheme.typography.titleLarge)
         SettingsCard("알림창 빠른 입력", "알림에서 생각을 바로 기록할 수 있도록 알림 권한을 관리합니다.", onNotificationClick)
         SettingsCard("빠른 설정 타일 · 위젯", "알림창 편집에서 생각 추가 타일을 추가하거나 홈 화면에서 생각서랍 위젯을 선택하세요.")
