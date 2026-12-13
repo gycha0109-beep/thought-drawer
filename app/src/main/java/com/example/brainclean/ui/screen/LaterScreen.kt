@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.brainclean.model.Thought
+import com.example.brainclean.ui.component.DrawerEmpty
 import com.example.brainclean.ui.component.ThoughtItem
 import com.example.brainclean.ui.component.formatThoughtTimestamp
 
@@ -33,28 +35,28 @@ fun LaterScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 20.dp)
     ) {
-        Text("Later")
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 16.dp)
                 .testTag("later_list"),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            contentPadding = PaddingValues(bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (thoughts.isEmpty()) item {
+                DrawerEmpty("나중에 볼 생각이 없어요.", "기록한 생각을 이곳에서 확인할 수 있어요.")
+            }
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(
                     thought = thought,
-                    metadataText = formatThoughtTimestamp("Created", thought.createdAt),
+                    metadataText = formatThoughtTimestamp("기록", thought.createdAt),
                     isSelectionMode = selectedThoughtIds.isNotEmpty(),
                     isSelected = thought.id in selectedThoughtIds,
                     onToggleSelection = { onToggleSelection(thought.id) },
                     onStartSelection = { onStartSelection(thought.id) },
-                    firstButtonText = "Inbox",
-                    secondButtonText = "Today",
+                    firstButtonText = "미분류",
+                    secondButtonText = "오늘",
                     onFirstClick = { onMoveToInbox(thought.id) },
                     onSecondClick = { onMoveToToday(thought.id) },
                     onDoneClick = { onMarkDone(thought) },

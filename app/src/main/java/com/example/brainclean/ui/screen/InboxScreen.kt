@@ -2,6 +2,8 @@ package com.example.brainclean.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +25,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.brainclean.model.Thought
+import com.example.brainclean.ui.component.DrawerEmpty
 import com.example.brainclean.ui.component.ThoughtItem
 import com.example.brainclean.ui.component.formatThoughtTimestamp
 
@@ -40,58 +44,27 @@ fun InboxScreen(
     onSetReminder: (Long, Long) -> Unit,
     onClearReminder: (Long) -> Unit
 ) {
-    var inputText by remember { mutableStateOf("") }
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        OutlinedTextField(
-            value = inputText,
-            onValueChange = { inputText = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("inbox_input"),
-            label = { Text("Add a thought") }
-        )
-
-        Button(
-            onClick = {
-                if (inputText.isNotBlank()) {
-                    onAddThought(inputText.trim())
-                    inputText = ""
-                    focusManager.clearFocus(force = true)
-                    keyboardController?.hide()
-                }
-            },
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .testTag("add_thought_button")
-        ) {
-            Text("Add")
-        }
-
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 16.dp)
                 .testTag("inbox_list"),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            contentPadding = PaddingValues(bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (thoughts.isEmpty()) item {
+                DrawerEmpty("생각을 담아두는 공간", "할 일이나 문득 떠오른 생각을\n잊기 전에 기록해 보세요.", actionLabel = "첫 생각 기록하기", onAction = { onAddThought("") })
+            }
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(
                     thought = thought,
-                    metadataText = formatThoughtTimestamp("Created", thought.createdAt),
+                    metadataText = formatThoughtTimestamp("기록", thought.createdAt),
                     isSelectionMode = selectedThoughtIds.isNotEmpty(),
                     isSelected = thought.id in selectedThoughtIds,
                     onToggleSelection = { onToggleSelection(thought.id) },
                     onStartSelection = { onStartSelection(thought.id) },
-                    firstButtonText = "Today",
-                    secondButtonText = "Later",
+                    firstButtonText = "오늘",
+                    secondButtonText = "나중에",
                     onFirstClick = { onMoveToToday(thought.id) },
                     onSecondClick = { onMoveToLater(thought.id) },
                     onDoneClick = { onMarkDone(thought) },
