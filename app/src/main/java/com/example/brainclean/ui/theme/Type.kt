@@ -5,12 +5,19 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val Typography = Typography(
-    headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 23.sp),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp)
-)
+fun drawerTypography(scale: Float = 1f): Typography {
+    fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
+        TextStyle(fontWeight = weight, fontSize = (size * scale).sp, lineHeight = (line * scale).sp)
+    return Typography(
+        headlineSmall = style(26, 35, FontWeight.Bold),
+        titleLarge = style(23, 31, FontWeight.Bold),
+        titleMedium = style(18, 26, FontWeight.SemiBold),
+        bodyLarge = style(18, 27),
+        bodyMedium = style(16, 24),
+        bodySmall = style(14, 21),
+        labelLarge = style(16, 23, FontWeight.Medium),
+        labelMedium = style(14, 21, FontWeight.Medium),
+        labelSmall = style(12, 18, FontWeight.Medium)
+    )
+}
+val Typography = drawerTypography()
