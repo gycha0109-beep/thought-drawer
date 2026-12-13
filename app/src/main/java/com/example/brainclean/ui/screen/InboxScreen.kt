@@ -2,6 +2,8 @@ package com.example.brainclean.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,11 +52,12 @@ fun InboxScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = inputText,
             onValueChange = { inputText = it },
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .testTag("inbox_input"),
             label = { Text("어떤 생각이 떠올랐나요?") }
         )
@@ -67,11 +71,11 @@ fun InboxScreen(
                     keyboardController?.hide()
                 }
             },
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .testTag("add_thought_button")
+            enabled = inputText.isNotBlank(),
+            modifier = Modifier.testTag("add_thought_button")
         ) {
             Text("저장")
+        }
         }
 
         LazyColumn(
@@ -79,9 +83,12 @@ fun InboxScreen(
                 .fillMaxSize()
                 .padding(top = 16.dp)
                 .testTag("inbox_list"),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (thoughts.isEmpty()) item {
+                Text("아직 담아 둔 생각이 없어요.", modifier = Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(
                     thought = thought,
