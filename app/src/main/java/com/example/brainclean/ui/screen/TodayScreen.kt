@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.brainclean.model.Thought
+import com.example.brainclean.ui.component.DrawerEmpty
 import com.example.brainclean.ui.component.ThoughtItem
 import com.example.brainclean.ui.component.formatThoughtTimestamp
 
@@ -34,18 +35,17 @@ fun TodayScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 20.dp)
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 16.dp)
                 .testTag("today_list"),
             contentPadding = PaddingValues(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (thoughts.isEmpty()) item {
-                Text("오늘 할 생각이 없어요.", modifier = Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                DrawerEmpty("오늘 할 생각이 없어요.", "기록한 생각을 이곳에서 확인할 수 있어요.")
             }
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.brainclean.model.Thought
+import com.example.brainclean.ui.component.DrawerEmpty
 import com.example.brainclean.ui.component.ThoughtItem
 import com.example.brainclean.ui.component.formatThoughtTimestamp
 
@@ -43,51 +44,16 @@ fun InboxScreen(
     onSetReminder: (Long, Long) -> Unit,
     onClearReminder: (Long) -> Unit
 ) {
-    var inputText by remember { mutableStateOf("") }
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = inputText,
-            onValueChange = { inputText = it },
-            modifier = Modifier
-                .weight(1f)
-                .testTag("inbox_input"),
-            label = { Text("어떤 생각이 떠올랐나요?") }
-        )
-
-        Button(
-            onClick = {
-                if (inputText.isNotBlank()) {
-                    onAddThought(inputText.trim())
-                    inputText = ""
-                    focusManager.clearFocus(force = true)
-                    keyboardController?.hide()
-                }
-            },
-            enabled = inputText.isNotBlank(),
-            modifier = Modifier.testTag("add_thought_button")
-        ) {
-            Text("저장")
-        }
-        }
-
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 16.dp)
                 .testTag("inbox_list"),
             contentPadding = PaddingValues(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (thoughts.isEmpty()) item {
-                Text("아직 담아 둔 생각이 없어요.", modifier = Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                DrawerEmpty("생각을 담아두는 공간", "할 일이나 문득 떠오른 생각을\n잊기 전에 기록해 보세요.", actionLabel = "첫 생각 기록하기", onAction = { onAddThought("") })
             }
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(

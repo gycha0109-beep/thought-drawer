@@ -3,6 +3,7 @@ package com.example.brainclean.ui.component
 import android.app.DatePickerDialog
 import android.app.AlertDialog
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.heightIn
 import android.app.TimePickerDialog
@@ -192,9 +193,10 @@ fun ThoughtItem(
                 Modifier
             }
         ),
+        shape = RoundedCornerShape(18.dp),
         colors = cardColors
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             if (isEditing) {
                 OutlinedTextField(
                     value = editedText,

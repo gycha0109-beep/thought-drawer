@@ -76,9 +76,9 @@ class BrainCleanAppUiTest {
     private fun addThoughtInInbox(thoughtText: String) {
         composeRule.onNodeWithTag("section_thoughts").performClick()
         composeRule.onNodeWithTag("tab_inbox").performClick()
-        composeRule.onNodeWithTag("inbox_input").performTextClearance()
-        composeRule.onNodeWithTag("inbox_input").performTextInput(thoughtText)
         composeRule.onNodeWithTag("add_thought_button").performClick()
+        composeRule.onNodeWithTag("quick_add_input").performTextInput(thoughtText)
+        composeRule.onNodeWithTag("quick_add_save").performClick()
         composeRule.waitForText(thoughtText)
     }
 

@@ -1,6 +1,12 @@
 package com.example.brainclean.ui.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import com.example.brainclean.ui.component.DrawerActionTile
+import com.example.brainclean.R
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -42,19 +48,23 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("잊기 전에 담아두세요.", style = MaterialTheme.typography.headlineSmall)
-            Text(dateFormat.format(now.time), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.primaryContainer)), RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(dateFormat.format(now.time), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Text("오늘도 좋은 하루 보내세요.", style = MaterialTheme.typography.headlineSmall)
+                Text("잊고 싶지 않은 생각과 사람을 담아두세요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         item {
-            Button(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("글로 기록하기", style = MaterialTheme.typography.titleMedium) }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onSpeak, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("말로 기록하기", style = MaterialTheme.typography.titleMedium) }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onAddPerson, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("사람 추가하기", style = MaterialTheme.typography.titleMedium) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DrawerActionTile("글로 기록하기", "생각 · 할 일", R.drawable.ic_nav_thought, onWrite, Modifier.weight(1f), true)
+                DrawerActionTile("사람 추가하기", "연락처 불러오기", R.drawable.ic_nav_person, onAddPerson, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = onSpeak, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) { Text("말로 기록하기", style = MaterialTheme.typography.titleMedium) }
         }
         item { Text("오늘까지의 알림 · ${pending.size}", style = MaterialTheme.typography.titleLarge) }
         if (pending.isEmpty()) item {
-            Text("오늘 확인할 알림이 없어요.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) { Text("오늘 확인할 알림이 없어요.", modifier = Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         items(pending, key = { "alarm_${it.id}" }) { thought ->
             OutlinedCard(onClick = { onOpenThought(thought) }, modifier = Modifier.fillMaxWidth()) {
@@ -69,7 +79,7 @@ fun HomeScreen(
             TextButton(onClick = onSeeToday) { Text("오늘 할 일 보기") }
         }
         item { Text("최근 기록", style = MaterialTheme.typography.titleLarge) }
-        if (recent.isEmpty()) item { Text("첫 생각을 남겨보세요.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (recent.isEmpty()) item { Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) { Text("첫 생각을 남겨보세요.", modifier = Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         items(recent, key = { "recent_${it.id}" }) { thought ->
             Card(onClick = { onOpenThought(thought) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

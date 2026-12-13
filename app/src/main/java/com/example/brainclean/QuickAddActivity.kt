@@ -5,6 +5,11 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -84,13 +89,14 @@ class QuickAddActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         window.setSoftInputMode(if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN else WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
 
         setContent {
             BrainCleanTheme {
                 val voiceState by voiceCaptureController.state.collectAsState()
 
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     QuickAddScreen(
                         voiceState = voiceState,
                         startVoice = savedInstanceState == null && intent.getBooleanExtra(EXTRA_START_VOICE, false),
@@ -191,14 +197,16 @@ private fun QuickAddScreen(
         }
         Text("잊기 전에 편하게 남겨두세요.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(
-            minLines = 4,
+            minLines = 6,
+            shape = RoundedCornerShape(20.dp),
+            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
             value = inputText,
             onValueChange = {
                 inputText = it
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .focusRequester(focusRequester),
+                .focusRequester(focusRequester).testTag("quick_add_input"),
             label = { Text(stringResource(R.string.quick_add_hint)) }
         )
 
@@ -234,7 +242,8 @@ private fun QuickAddScreen(
         Button(
             onClick = { onSave(inputText, usedVoiceInput) },
             enabled = inputText.isNotBlank() && voiceState !is VoiceCaptureState.Listening,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("quick_add_save"),
+            shape = CircleShape
         ) {
             Text(stringResource(R.string.quick_add_save))
         }

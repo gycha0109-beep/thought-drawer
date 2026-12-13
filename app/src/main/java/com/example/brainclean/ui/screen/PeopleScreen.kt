@@ -23,6 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.brainclean.ui.component.DrawerSearch
+import com.example.brainclean.ui.component.DrawerPill
+import com.example.brainclean.ui.component.DrawerEmpty
+import com.example.brainclean.ui.component.DrawerActionTile
+import com.example.brainclean.R
 import com.example.brainclean.data.PeopleDatabase
 import com.example.brainclean.data.PersonProfile
 import kotlinx.coroutines.Dispatchers
@@ -176,36 +181,30 @@ fun PeopleScreen(addRequested: Boolean = false, onAddRequestConsumed: () -> Unit
         val filtered = people.filter { person ->
             (relationshipFilter.isEmpty() || person.relationship.trim() == relationshipFilter) && (listOf(person.name, person.phone, person.relationship, person.birthday, person.occupation, person.preferences, person.memo).any { it.contains(query.trim(), ignoreCase = true) } || koreanInitials(person.name).contains(query.trim()))
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Text("소중한 사람을 기억하는 공간", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, placeholder = { Text("이름 · 관계 · 기억 검색") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+                DrawerSearch(query, { query = it }, "이름으로 검색하기", Modifier.fillMaxWidth())
             }
             item {
-                val relationships = people.map { it.relationship.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+                val relationships = (listOf("가족", "친구", "거래처", "지인") + people.map { it.relationship.trim() }.filter { it.isNotBlank() }).distinct()
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = relationshipFilter.isEmpty(), onClick = { relationshipFilter = "" }, label = { Text("전체") })
+                    DrawerPill("전체", relationshipFilter.isEmpty(), { relationshipFilter = "" })
                     relationships.forEach { relation ->
-                        FilterChip(selected = relationshipFilter == relation, onClick = { relationshipFilter = relation }, label = { Text(relation) })
+                        DrawerPill(relation, relationshipFilter == relation, { relationshipFilter = relation })
                     }
                 }
             }
             item {
-                OutlinedCard(onClick = {
-                    openContacts()
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("＋ 연락처에서 불러오기", style = MaterialTheme.typography.titleMedium)
-                        Text("선택한 사람의 이름, 번호와 사용 가능한 사진을 가져옵니다.", style = MaterialTheme.typography.bodySmall)
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DrawerActionTile("연락처 불러오기", "휴대전화 연락처", R.drawable.ic_nav_person, ::openContacts, Modifier.weight(1f), true)
+                    DrawerActionTile("직접 추가", "새 인물 기록", R.drawable.ic_nav_thought, { profile = PersonProfile(); editing = true; error = null }, Modifier.weight(1f))
                 }
-                TextButton(onClick = { profile = PersonProfile(); editing = true; error = null }) { Text("직접 프로필 만들기") }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Text("나의 사람 · ${people.size}", style = MaterialTheme.typography.titleMedium)
+                Text("나의 사람 · ${people.size}명", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
             }
-            if (filtered.isEmpty()) item { Text(if (people.isEmpty()) "아직 기록한 사람이 없습니다." else "검색 결과가 없습니다.", modifier = Modifier.padding(vertical = 20.dp)) }
+            if (filtered.isEmpty()) item { DrawerEmpty(if (people.isEmpty()) "소중한 사람을 기억해요" else "해당하는 사람이 없어요", if (people.isEmpty()) "생일, 취향, 나누었던 이야기까지\n한 사람씩 기억을 남겨보세요." else "다른 이름이나 관계로 검색해 보세요.", people = true) }
             items(filtered, key = { it.id }) { person ->
-                Card(modifier = Modifier.fillMaxWidth().clickable { profile = person; editing = false; error = null }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Card(modifier = Modifier.fillMaxWidth().clickable { profile = person; editing = false; error = null }, shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         ProfileAvatar(person.name, person.photo, Modifier.size(48.dp))
                         Column(Modifier.weight(1f)) {
