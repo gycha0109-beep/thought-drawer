@@ -107,6 +107,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel, readingSize: Int = 0, onRe
     var section by rememberSaveable { mutableStateOf("home") }
     var addPersonRequested by rememberSaveable { mutableStateOf(false) }
     var confirmBulkDelete by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Thought?>(null) }
     BackHandler(enabled = section != "home") { section = "home" }
     var hasNotificationRuntimePermission by remember {
         mutableStateOf(CaptureNotificationManager.hasRuntimePermission(context))
@@ -193,7 +194,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel, readingSize: Int = 0, onRe
                 message = message,
                 actionLabel = "실행 취소",
                 withDismissAction = true,
-                duration = SnackbarDuration.Short
+                duration = SnackbarDuration.Long
             )
 
             if (result == SnackbarResult.ActionPerformed) {
@@ -207,10 +208,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel, readingSize: Int = 0, onRe
         showUndoSnackbar("완료로 이동했습니다", thought)
     }
 
-    fun handleDelete(thought: Thought) {
-        thoughtViewModel.deleteThought(thought.id)
-        showUndoSnackbar("생각을 삭제했습니다", thought)
-    }
+    fun handleDelete(thought: Thought) { pendingDelete = thought }
 
     fun toggleSelection(thoughtId: Long) {
         selectedThoughtIds = if (thoughtId in selectedThoughtIds) {
@@ -243,6 +241,19 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel, readingSize: Int = 0, onRe
         thoughtViewModel.updateSearchQuery(tab, "")
         section = "thoughts"
         clearSelection()
+    }
+    pendingDelete?.let { thought ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("이 기록을 삭제할까요?") },
+            text = { Text(thought.content, maxLines = 4) },
+            confirmButton = { TextButton(onClick = {
+                pendingDelete = null
+                thoughtViewModel.deleteThought(thought.id)
+                showUndoSnackbar("생각을 삭제했습니다", thought)
+            }) { Text("삭제") } },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("취소") } }
+        )
     }
     if (confirmBulkDelete) AlertDialog(
         onDismissRequest = { confirmBulkDelete = false },
