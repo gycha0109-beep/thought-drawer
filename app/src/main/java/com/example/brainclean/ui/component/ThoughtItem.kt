@@ -1,6 +1,10 @@
 package com.example.brainclean.ui.component
 
 import android.app.DatePickerDialog
+import android.app.AlertDialog
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.heightIn
 import android.app.TimePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -43,7 +47,7 @@ import com.example.brainclean.model.Thought
 import java.text.DateFormat
 import java.util.Calendar
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun ThoughtItem(
     thought: Thought,
@@ -255,24 +259,19 @@ fun ThoughtItem(
                 }
 
                 if (!isSelectionMode) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        TextButton(onClick = onFirstClick) { Text(firstButtonText) }
+                        TextButton(onClick = onFirstClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(firstButtonText) }
                         if (secondButtonText != null && onSecondClick != null) {
-                            TextButton(onClick = onSecondClick) { Text(secondButtonText) }
+                            TextButton(onClick = onSecondClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(secondButtonText) }
                         }
                         if (enableDoneAction) {
-                            IconButton(onClick = onDoneClick) {
-                                Icon(painterResource(R.drawable.ic_action_done), contentDescription = "완료", tint = MaterialTheme.colorScheme.primary)
-                            }
+                            TextButton(onClick = onDoneClick, modifier = Modifier.heightIn(min = 48.dp)) { Text("완료") }
                         }
                         Box {
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(painterResource(R.drawable.ic_action_more), contentDescription = "더보기")
-                            }
+                            TextButton(onClick = { showMenu = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("더보기") }
                             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                                 DropdownMenuItem(text = { Text("수정") }, onClick = { showMenu = false; isEditing = true })
                                 if (enableReminder) {
@@ -296,6 +295,34 @@ fun ThoughtItem(
 }
 
 private fun openReminderPicker(
+    context: android.content.Context,
+    initialReminder: Long?,
+    onReminderSelected: (Long) -> Unit
+) {
+    val now = Calendar.getInstance()
+    val options = mutableListOf<Pair<String, Long>>()
+    options += "1시간 뒤" to (now.timeInMillis + 60 * 60 * 1000L)
+    val evening = (now.clone() as Calendar).apply {
+        set(Calendar.HOUR_OF_DAY, 19); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+    if (evening.after(now)) options += "오늘 저녁 7시" to evening.timeInMillis
+    val tomorrow = (now.clone() as Calendar).apply {
+        add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 9); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+    options += "내일 오전 9시" to tomorrow.timeInMillis
+    val nextWeek = (tomorrow.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 6) }
+    options += "일주일 뒤 오전 9시" to nextWeek.timeInMillis
+    AlertDialog.Builder(context)
+        .setTitle("언제 알림을 받을까요?")
+        .setItems((options.map { it.first } + "직접 날짜와 시간 선택").toTypedArray()) { _, index ->
+            if (index < options.size) onReminderSelected(options[index].second)
+            else openCustomReminderPicker(context, initialReminder, onReminderSelected)
+        }
+        .setNegativeButton("취소", null)
+        .show()
+}
+
+private fun openCustomReminderPicker(
     context: android.content.Context,
     initialReminder: Long?,
     onReminderSelected: (Long) -> Unit
