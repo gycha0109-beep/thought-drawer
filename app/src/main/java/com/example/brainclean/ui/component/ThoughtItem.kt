@@ -19,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -29,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -73,7 +73,7 @@ fun ThoughtItem(
 
     val accessibilityActions = buildList {
         add(
-            CustomAccessibilityAction("Edit thought") {
+            CustomAccessibilityAction("생각 수정") {
                 if (!isEditing) {
                     isEditing = true
                     true
@@ -83,7 +83,7 @@ fun ThoughtItem(
             }
         )
         add(
-            CustomAccessibilityAction("Move to $firstButtonText") {
+            CustomAccessibilityAction("$firstButtonText(으)로 이동") {
                 if (!isEditing) {
                     onFirstClick()
                     true
@@ -94,7 +94,7 @@ fun ThoughtItem(
         )
         if (secondButtonText != null && onSecondClick != null) {
             add(
-                CustomAccessibilityAction("Move to $secondButtonText") {
+                CustomAccessibilityAction("$secondButtonText(으)로 이동") {
                     if (!isEditing) {
                         onSecondClick()
                         true
@@ -106,7 +106,7 @@ fun ThoughtItem(
         }
         if (enableDoneAction) {
             add(
-                CustomAccessibilityAction("Mark as done") {
+                CustomAccessibilityAction("완료") {
                     if (!isEditing) {
                         onDoneClick()
                         true
@@ -117,7 +117,7 @@ fun ThoughtItem(
             )
         }
         add(
-            CustomAccessibilityAction("Share thought") {
+            CustomAccessibilityAction("공유") {
                 if (!isEditing) {
                     ThoughtShareLauncher.share(context, thought.content)
                     true
@@ -127,7 +127,7 @@ fun ThoughtItem(
             }
         )
         add(
-            CustomAccessibilityAction("Delete thought") {
+            CustomAccessibilityAction("삭제") {
                 if (!isEditing) {
                     onDeleteClick()
                     true
@@ -138,7 +138,7 @@ fun ThoughtItem(
         )
         if (enableReminder) {
             add(
-                CustomAccessibilityAction("Set reminder") {
+                CustomAccessibilityAction("알림 설정") {
                     if (!isEditing) {
                         openReminderPicker(
                             context = context,
@@ -160,6 +160,8 @@ fun ThoughtItem(
             onClick = {
                 if (isSelectionMode) {
                     onToggleSelection?.invoke()
+                } else {
+                    isEditing = true
                 }
             },
             onLongClick = {
@@ -174,13 +176,13 @@ fun ThoughtItem(
         .padding(vertical = 3.dp)
 
     val cardColors = CardDefaults.cardColors(
-        containerColor = if (isSelected) Color(0xFFF3F4F6) else Color.White
+        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
     )
 
     Card(
         modifier = cardModifier.then(
             if (isSelected) {
-                Modifier.border(1.dp, Color(0xFF111827), CardDefaults.shape)
+                Modifier.border(1.dp, MaterialTheme.colorScheme.primary, CardDefaults.shape)
             } else {
                 Modifier
             }
@@ -193,7 +195,7 @@ fun ThoughtItem(
                     value = editedText,
                     onValueChange = { editedText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Edit thought") }
+                    label = { Text("생각 수정") }
                 )
 
                 Row(
@@ -211,7 +213,7 @@ fun ThoughtItem(
                             }
                         }
                     ) {
-                        Text("Save")
+                        Text("저장")
                     }
 
                     OutlinedButton(
@@ -220,14 +222,14 @@ fun ThoughtItem(
                             isEditing = false
                         }
                     ) {
-                        Text("Cancel")
+                        Text("취소")
                     }
                 }
             } else {
                 Text(
                     text = thought.content,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF111827)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 metadataText?.let { label ->
@@ -235,17 +237,17 @@ fun ThoughtItem(
                         text = label,
                         modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF6B7280)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 if (enableReminder) {
                     thought.remindAt?.takeIf { isReminderDetailsVisible }?.let {
                         Text(
-                            text = "Reminder: ${reminderFormatter.format(it)}",
+                            text = "알림: ${reminderFormatter.format(it)}",
                             modifier = Modifier.padding(top = 3.dp),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF6B7280)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -258,11 +260,11 @@ fun ThoughtItem(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Button(onClick = onFirstClick) {
+                        TextButton(onClick = onFirstClick) {
                             Text(firstButtonText)
                         }
                         if (secondButtonText != null && onSecondClick != null) {
-                            Button(onClick = onSecondClick) {
+                            TextButton(onClick = onSecondClick) {
                                 Text(secondButtonText)
                             }
                         }
@@ -284,9 +286,9 @@ fun ThoughtItem(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_action_reminder_info),
                                     contentDescription = if (isReminderDetailsVisible) {
-                                        "Hide reminder details"
+                                        "알림 정보 숨기기"
                                     } else {
-                                        "Show reminder details"
+                                        "알림 정보 보기"
                                     }
                                 )
                             }
@@ -305,9 +307,9 @@ fun ThoughtItem(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_action_reminder_set),
                                     contentDescription = if (thought.remindAt == null) {
-                                        "Set reminder"
+                                        "알림 설정"
                                     } else {
-                                        "Change reminder"
+                                        "알림 변경"
                                     }
                                 )
                             }
@@ -316,7 +318,7 @@ fun ThoughtItem(
                                 IconButton(onClick = onClearReminder) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_action_reminder_clear),
-                                        contentDescription = "Clear reminder"
+                                        contentDescription = "알림 해제"
                                     )
                                 }
                             }
@@ -326,7 +328,7 @@ fun ThoughtItem(
                             IconButton(onClick = onDoneClick) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_action_done),
-                                    contentDescription = "Mark as done"
+                                    contentDescription = "완료"
                                 )
                             }
                         }
@@ -334,7 +336,7 @@ fun ThoughtItem(
                         IconButton(onClick = { isEditing = true }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_action_edit),
-                                contentDescription = "Edit thought"
+                                contentDescription = "생각 수정"
                             )
                         }
 
@@ -345,14 +347,14 @@ fun ThoughtItem(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_action_share),
-                                contentDescription = "Share thought"
+                                contentDescription = "공유"
                             )
                         }
 
                         IconButton(onClick = onDeleteClick) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_action_delete),
-                                contentDescription = "Delete thought",
+                                contentDescription = "삭제",
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -394,7 +396,7 @@ private fun openReminderPicker(
                     selectedDateTime.set(Calendar.MINUTE, minute)
 
                     if (selectedDateTime.timeInMillis <= now.timeInMillis) {
-                        Toast.makeText(context, "Choose a future time", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "미래 시간을 선택하세요", Toast.LENGTH_SHORT).show()
                     } else {
                         onReminderSelected(selectedDateTime.timeInMillis)
                     }
