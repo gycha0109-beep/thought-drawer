@@ -55,7 +55,7 @@ fun InboxScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("inbox_input"),
-            label = { Text("Add a thought") }
+            label = { Text("어떤 생각이 떠올랐나요?") }
         )
 
         Button(
@@ -71,7 +71,7 @@ fun InboxScreen(
                 .padding(top = 8.dp)
                 .testTag("add_thought_button")
         ) {
-            Text("Add")
+            Text("저장")
         }
 
         LazyColumn(
@@ -80,18 +80,18 @@ fun InboxScreen(
                 .padding(top = 16.dp)
                 .testTag("inbox_list"),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(
                     thought = thought,
-                    metadataText = formatThoughtTimestamp("Created", thought.createdAt),
+                    metadataText = formatThoughtTimestamp("기록", thought.createdAt),
                     isSelectionMode = selectedThoughtIds.isNotEmpty(),
                     isSelected = thought.id in selectedThoughtIds,
                     onToggleSelection = { onToggleSelection(thought.id) },
                     onStartSelection = { onStartSelection(thought.id) },
-                    firstButtonText = "Today",
-                    secondButtonText = "Later",
+                    firstButtonText = "오늘",
+                    secondButtonText = "나중에",
                     onFirstClick = { onMoveToToday(thought.id) },
                     onSecondClick = { onMoveToLater(thought.id) },
                     onDoneClick = { onMarkDone(thought) },
