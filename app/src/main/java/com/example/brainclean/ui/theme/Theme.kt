@@ -1,58 +1,55 @@
 package com.example.brainclean.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val Light = lightColorScheme(
+    primary = Color(0xFF45643D), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDDE9D5), onPrimaryContainer = Color(0xFF233C20),
+    secondary = Color(0xFF62684F), secondaryContainer = Color(0xFFECE7D8),
+    onSecondaryContainer = Color(0xFF383B2A),
+    background = Color(0xFFF8F5EF), onBackground = Color(0xFF242720),
+    surface = Color(0xFFFDFBF6), onSurface = Color(0xFF242720),
+    surfaceVariant = Color(0xFFE9E7DD), onSurfaceVariant = Color(0xFF56594E),
+    outline = Color(0xFF77796E), outlineVariant = Color(0xFFDCD9CF),
+    surfaceContainer = Color(0xFFF0EDE4), surfaceContainerLow = Color(0xFFF7F3EB),
+    surfaceContainerHigh = Color(0xFFECE8DF)
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val Dark = darkColorScheme(
+    primary = Color(0xFFB6D3A9), onPrimary = Color(0xFF233C20),
+    primaryContainer = Color(0xFF344D30), onPrimaryContainer = Color(0xFFDDE9D5),
+    secondary = Color(0xFFCBCEAF), secondaryContainer = Color(0xFF424634),
+    onSecondaryContainer = Color(0xFFE8EAD0),
+    background = Color(0xFF191C17), onBackground = Color(0xFFE7E9DF),
+    surface = Color(0xFF21251E), onSurface = Color(0xFFE7E9DF),
+    surfaceVariant = Color(0xFF41463B), onSurfaceVariant = Color(0xFFC4C9BB),
+    outline = Color(0xFF92998A), outlineVariant = Color(0xFF41463B),
+    surfaceContainer = Color(0xFF292D26), surfaceContainerLow = Color(0xFF20241D),
+    surfaceContainerHigh = Color(0xFF33382E)
 )
 
 @Composable
 fun BrainCleanTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) Dark else Light,
         typography = Typography,
+        shapes = Shapes(
+            small = RoundedCornerShape(10.dp),
+            medium = RoundedCornerShape(16.dp),
+            large = RoundedCornerShape(22.dp)
+        ),
         content = content
     )
 }
