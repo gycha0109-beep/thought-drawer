@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PeopleScreen() {
+fun PeopleScreen(addRequested: Boolean = false, onAddRequestConsumed: () -> Unit = {}) {
     val context = LocalContext.current
     val dao = remember(context) { PeopleDatabase.get(context).peopleDao() }
     val people by dao.observe().collectAsState(initial = emptyList())
@@ -86,6 +86,16 @@ fun PeopleScreen() {
             }
         }
     }
+    fun openContacts() {
+        try { picker.launch(Intent(Intent.ACTION_PICK).setType(Phone.CONTENT_TYPE)) }
+        catch (e: Exception) { Toast.makeText(context, "연락처 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show() }
+    }
+    LaunchedEffect(addRequested) {
+        if (addRequested) {
+            onAddRequestConsumed()
+            openContacts()
+        }
+    }
     val current = profile
     BackHandler(enabled = current != null) { if (!saving && !photoLoading) profile = null }
     if (current != null) {
@@ -107,10 +117,22 @@ fun PeopleScreen() {
             Text(if (current.id == 0L) "새 인물" else current.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.align(Alignment.CenterHorizontally))
             if (!editing) {
                 if (current.relationship.isNotBlank()) Text(current.relationship, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterHorizontally))
+                if (current.phone.isNotBlank()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(modifier = Modifier.weight(1f).heightIn(min = 52.dp), onClick = {
+                            try { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", current.phone, null))) }
+                            catch (e: Exception) { Toast.makeText(context, "전화 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show() }
+                        }) { Text("전화") }
+                        OutlinedButton(modifier = Modifier.weight(1f).heightIn(min = 52.dp), onClick = {
+                            try { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", current.phone, null))) }
+                            catch (e: Exception) { Toast.makeText(context, "문자 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show() }
+                        }) { Text("문자") }
+                    }
+                }
                 ProfileSection("기본 정보", listOf("전화번호" to current.phone, "생일" to current.birthday, "직업 · 소속" to current.occupation))
                 ProfileSection("취향 · 관심사", listOf("" to current.preferences))
                 ProfileSection("기억해 둘 내용", listOf("" to current.memo))
-                Button(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) { Text("기억 수정하기") }
+                Button(onClick = { editing = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("기억 추가 · 수정하기") }
             } else {
             ProfileField("이름", current.name) { profile = current.copy(name = it) }
             ProfileField("전화번호", current.phone) { profile = current.copy(phone = it) }
@@ -120,7 +142,7 @@ fun PeopleScreen() {
             ProfileField("취향 · 관심사", current.preferences, 2) { profile = current.copy(preferences = it) }
             ProfileField("기억해 둘 내용", current.memo, 5) { profile = current.copy(memo = it) }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(enabled = current.name.isNotBlank() && !saving && !photoLoading, modifier = Modifier.fillMaxWidth(), onClick = {
+            Button(enabled = current.name.isNotBlank() && !saving && !photoLoading, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), onClick = {
                 saving = true
                 scope.launch {
                     try {
@@ -152,7 +174,7 @@ fun PeopleScreen() {
         )
     } else {
         val filtered = people.filter { person ->
-            (relationshipFilter.isEmpty() || person.relationship.trim() == relationshipFilter) && listOf(person.name, person.phone, person.relationship, person.birthday, person.occupation, person.preferences, person.memo).any { it.contains(query.trim(), ignoreCase = true) }
+            (relationshipFilter.isEmpty() || person.relationship.trim() == relationshipFilter) && (listOf(person.name, person.phone, person.relationship, person.birthday, person.occupation, person.preferences, person.memo).any { it.contains(query.trim(), ignoreCase = true) } || koreanInitials(person.name).contains(query.trim()))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
@@ -170,8 +192,7 @@ fun PeopleScreen() {
             }
             item {
                 OutlinedCard(onClick = {
-                    try { picker.launch(Intent(Intent.ACTION_PICK).setType(Phone.CONTENT_TYPE)) }
-                    catch (e: Exception) { Toast.makeText(context, "연락처 앱을 열 수 없습니다.", Toast.LENGTH_SHORT).show() }
+                    openContacts()
                 }, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text("＋ 연락처에서 불러오기", style = MaterialTheme.typography.titleMedium)
@@ -210,10 +231,16 @@ private fun ProfileSection(title: String, entries: List<Pair<String, String>>) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            entries.forEach { (label, value) ->
+            val filled = entries.filter { it.second.isNotBlank() }
+            if (filled.isEmpty()) Text("기억을 추가해 보세요.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            filled.forEach { (label, value) ->
                 if (label.isNotBlank()) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value.ifBlank { "아직 기록하지 않았어요" }, style = MaterialTheme.typography.bodyLarge)
+                Text(value, style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
 }
+
+internal fun koreanInitials(value: String): String = value.map { char ->
+    if (char in '가'..'힣') "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[(char.code - '가'.code) / 588] else char
+}.joinToString("")
