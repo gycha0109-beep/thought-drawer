@@ -6,6 +6,13 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.foundation.layout.heightIn
+import com.example.brainclean.ui.screen.HomeScreen
+import com.example.brainclean.ui.theme.readReadingSize
+import com.example.brainclean.ui.theme.saveReadingSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,8 +81,12 @@ class MainActivity : ComponentActivity() {
         ThoughtReminderReceiver.createNotificationChannel(this)
 
         setContent {
-            BrainCleanTheme {
-                BrainCleanApp(thoughtViewModel)
+            var readingSize by remember { mutableStateOf(readReadingSize(this)) }
+            BrainCleanTheme(readingSize = readingSize) {
+                BrainCleanApp(thoughtViewModel, readingSize) { size ->
+                    saveReadingSize(this, size)
+                    readingSize = size
+                }
             }
         }
     }
@@ -91,9 +102,12 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
+fun BrainCleanApp(thoughtViewModel: ThoughtViewModel, readingSize: Int = 0, onReadingSizeChange: (Int) -> Unit = {}) {
     val context = LocalContext.current
-    var section by rememberSaveable { mutableStateOf("thoughts") }
+    var section by rememberSaveable { mutableStateOf("home") }
+    var addPersonRequested by rememberSaveable { mutableStateOf(false) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
+    BackHandler(enabled = section != "home") { section = "home" }
     var hasNotificationRuntimePermission by remember {
         mutableStateOf(CaptureNotificationManager.hasRuntimePermission(context))
     }
@@ -219,13 +233,31 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
         clearSelection()
     }
 
+    fun openCapture(voice: Boolean = false) {
+        context.startActivity(Intent(context, QuickAddActivity::class.java)
+            .putExtra(QuickAddActivity.EXTRA_CAPTURE_SOURCE, CaptureSource.APP.name)
+            .putExtra(QuickAddActivity.EXTRA_START_VOICE, voice))
+    }
+    fun openThoughtTab(tab: ThoughtTab) {
+        thoughtViewModel.updateSelectedTab(tab)
+        thoughtViewModel.updateSearchQuery(tab, "")
+        section = "thoughts"
+        clearSelection()
+    }
+    if (confirmBulkDelete) AlertDialog(
+        onDismissRequest = { confirmBulkDelete = false },
+        title = { Text("선택한 기록을 삭제할까요?") },
+        text = { Text("선택한 ${selectedThoughtIds.size}개의 생각을 삭제합니다.") },
+        confirmButton = { TextButton(onClick = { confirmBulkDelete = false; deleteSelectedThoughts() }) { Text("삭제") } },
+        dismissButton = { TextButton(onClick = { confirmBulkDelete = false }) { Text("취소") } }
+    )
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (section != "thoughts") {
-                    CenterAlignedTopAppBar(title = { Text(if (section == "people") "사람 서랍" else "설정") })
+                    CenterAlignedTopAppBar(title = { Text(when (section) { "people" -> "사람 서랍"; "home" -> "생각서랍"; else -> "설정" }) })
                 } else {
                 CenterAlignedTopAppBar(
                     title = {
@@ -234,7 +266,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                                 "${selectedThoughtIds.size}개 선택"
                             } else {
                                 when (currentTab) {
-                                    ThoughtTab.INBOX -> "생각서랍"
+                                    ThoughtTab.INBOX -> "생각"
                                     ThoughtTab.TODAY -> "오늘"
                                     ThoughtTab.LATER -> "나중에"
                                     ThoughtTab.DONE -> "완료"
@@ -244,7 +276,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                     },
                     actions = {
                         if (selectedThoughtIds.isNotEmpty()) {
-                            TextButton(onClick = ::deleteSelectedThoughts) {
+                            TextButton(onClick = { confirmBulkDelete = true }) {
                                 Text("삭제")
                             }
                             TextButton(onClick = ::clearSelection) {
@@ -271,11 +303,11 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(ThoughtTab.INBOX to "미분류", ThoughtTab.TODAY to "오늘", ThoughtTab.LATER to "나중에", ThoughtTab.DONE to "완료").forEach { (tab, label) ->
+                    listOf(ThoughtTab.INBOX to "모아둔 생각", ThoughtTab.TODAY to "오늘 할 일", ThoughtTab.LATER to "나중에", ThoughtTab.DONE to "완료").forEach { (tab, label) ->
                         FilterChip(
                             selected = currentTab == tab,
                             onClick = { thoughtViewModel.updateSelectedTab(tab) },
-                            modifier = Modifier.testTag("tab_" + tab.name.lowercase()),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("tab_" + tab.name.lowercase()),
                             label = { Text(label) }
                         )
                     }
@@ -327,17 +359,16 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
         },
         floatingActionButton = {
             if (section == "thoughts" && selectedThoughtIds.isEmpty()) {
-                FloatingActionButton(onClick = {
-                    context.startActivity(Intent(context, QuickAddActivity::class.java).putExtra(QuickAddActivity.EXTRA_CAPTURE_SOURCE, CaptureSource.APP.name))
-                }) { Text("＋", style = MaterialTheme.typography.headlineSmall) }
+                ExtendedFloatingActionButton(onClick = { openCapture() }, text = { Text("기록하기") }, icon = { Text("＋", style = MaterialTheme.typography.titleLarge) })
             }
         },
         bottomBar = {
             NavigationBar {
-                listOf(Triple("thoughts", R.drawable.ic_nav_thought, "생각"), Triple("people", R.drawable.ic_nav_person, "사람"), Triple("settings", R.drawable.ic_nav_settings, "설정")).forEach { (key, symbol, title) ->
+                listOf(Triple("home", R.drawable.ic_nav_home, "홈"), Triple("thoughts", R.drawable.ic_nav_thought, "생각"), Triple("people", R.drawable.ic_nav_person, "사람"), Triple("settings", R.drawable.ic_nav_settings, "설정")).forEach { (key, symbol, title) ->
                     NavigationBarItem(
                         selected = section == key,
-                        onClick = { section = key; clearSelection() },
+                        onClick = { section = key; clearSelection(); addPersonRequested = false },
+                        modifier = Modifier.testTag("section_" + key),
                         icon = { Icon(painterResource(symbol), contentDescription = null) },
                         label = { Text(title) }
                     )
@@ -352,8 +383,12 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                 .padding(innerPadding)
         ) {
             when (section) {
-                "people" -> PeopleScreen()
-                "settings" -> SettingsScreen(onNotificationClick = {
+                "home" -> HomeScreen(uiState.thoughts, onWrite = { openCapture() }, onSpeak = { openCapture(true) }, onAddPerson = { addPersonRequested = true; section = "people" }, onOpenThought = { thought ->
+                    openThoughtTab(ThoughtTab.valueOf(thought.status.name))
+                    thoughtViewModel.updateSearchQuery(ThoughtTab.valueOf(thought.status.name), thought.content)
+                }, onSeeToday = { openThoughtTab(ThoughtTab.TODAY) })
+                "people" -> PeopleScreen(addPersonRequested, onAddRequestConsumed = { addPersonRequested = false })
+                "settings" -> SettingsScreen(readingSize = readingSize, onReadingSizeChange = onReadingSizeChange, onNotificationClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !CaptureNotificationManager.hasRuntimePermission(context)) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
