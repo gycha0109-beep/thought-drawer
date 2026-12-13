@@ -35,26 +35,24 @@ fun TodayScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text("Today")
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 16.dp)
                 .testTag("today_list"),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(
                     thought = thought,
-                    metadataText = formatThoughtTimestamp("Created", thought.createdAt),
+                    metadataText = formatThoughtTimestamp("기록", thought.createdAt),
                     isSelectionMode = selectedThoughtIds.isNotEmpty(),
                     isSelected = thought.id in selectedThoughtIds,
                     onToggleSelection = { onToggleSelection(thought.id) },
                     onStartSelection = { onStartSelection(thought.id) },
-                    firstButtonText = "Inbox",
-                    secondButtonText = "Later",
+                    firstButtonText = "미분류",
+                    secondButtonText = "나중에",
                     onFirstClick = { onMoveToInbox(thought.id) },
                     onSecondClick = { onMoveToLater(thought.id) },
                     onDoneClick = { onMarkDone(thought) },
