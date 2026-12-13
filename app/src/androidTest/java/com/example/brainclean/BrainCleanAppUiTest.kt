@@ -24,6 +24,14 @@ class BrainCleanAppUiTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
+    fun homeShowsThreeClearEntryActions() {
+        composeRule.onNodeWithTag("section_home").performClick()
+        composeRule.onNodeWithText("글로 기록하기").assertExists()
+        composeRule.onNodeWithText("말로 기록하기").assertExists()
+        composeRule.onNodeWithText("사람 추가하기").assertExists()
+    }
+
+    @Test
     fun addingThoughtInInbox_showsThoughtInInboxList() {
         val thoughtText = uniqueThought("Add")
 
@@ -66,6 +74,7 @@ class BrainCleanAppUiTest {
     }
 
     private fun addThoughtInInbox(thoughtText: String) {
+        composeRule.onNodeWithTag("section_thoughts").performClick()
         composeRule.onNodeWithTag("tab_inbox").performClick()
         composeRule.onNodeWithTag("inbox_input").performTextClearance()
         composeRule.onNodeWithTag("inbox_input").performTextInput(thoughtText)
