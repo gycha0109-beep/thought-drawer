@@ -8,6 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,6 +93,7 @@ class QuickAddActivity : ComponentActivity() {
                     QuickAddScreen(
                         voiceState = voiceState,
                         onVoiceClick = ::requestVoiceCapture,
+                        onClose = ::finish,
                         onSave = { content, usedVoiceInput ->
                             saveThought(
                                 content = content,
@@ -138,10 +147,11 @@ class QuickAddActivity : ComponentActivity() {
 private fun QuickAddScreen(
     voiceState: VoiceCaptureState,
     onVoiceClick: () -> Unit,
+    onClose: () -> Unit,
     onSave: (String, Boolean) -> Unit
 ) {
-    var inputText by remember { mutableStateOf("") }
-    var usedVoiceInput by remember { mutableStateOf(false) }
+    var inputText by rememberSaveable { mutableStateOf("") }
+    var usedVoiceInput by rememberSaveable { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -160,10 +170,16 @@ private fun QuickAddScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("새 생각", style = MaterialTheme.typography.headlineSmall)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("새 생각", style = MaterialTheme.typography.headlineSmall)
+            TextButton(onClick = onClose) { Text("닫기") }
+        }
         Text("잊기 전에 편하게 남겨두세요.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(
             minLines = 4,
@@ -196,6 +212,10 @@ private fun QuickAddScreen(
             )
         }
 
+        if (voiceState == VoiceCaptureState.Listening) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text("말씀해 주세요. 인식이 끝나면 입력창에 표시됩니다.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         when (voiceState) {
             is VoiceCaptureState.Error -> Text(voiceState.message)
             VoiceCaptureState.Unavailable -> Text(stringResource(R.string.voice_capture_unavailable_detail))
@@ -204,7 +224,7 @@ private fun QuickAddScreen(
 
         Button(
             onClick = { onSave(inputText, usedVoiceInput) },
-            enabled = inputText.isNotBlank(),
+            enabled = inputText.isNotBlank() && voiceState !is VoiceCaptureState.Listening,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.quick_add_save))
