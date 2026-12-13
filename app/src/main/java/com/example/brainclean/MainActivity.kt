@@ -9,6 +9,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -37,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -51,6 +57,9 @@ import com.example.brainclean.ui.screen.DoneScreen
 import com.example.brainclean.ui.screen.InboxScreen
 import com.example.brainclean.ui.screen.LaterScreen
 import com.example.brainclean.ui.screen.TodayScreen
+import com.example.brainclean.ui.screen.PeopleScreen
+import com.example.brainclean.ui.screen.SettingsScreen
+import com.example.brainclean.model.CaptureSource
 import com.example.brainclean.ui.theme.BrainCleanTheme
 import kotlinx.coroutines.launch
 
@@ -83,6 +92,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
     val context = LocalContext.current
+    var section by rememberSaveable { mutableStateOf("thoughts") }
     var isSearchExpanded by remember { mutableStateOf(false) }
     var hasNotificationRuntimePermission by remember {
         mutableStateOf(CaptureNotificationManager.hasRuntimePermission(context))
@@ -167,7 +177,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = "Undo",
+                actionLabel = "실행 취소",
                 withDismissAction = true,
                 duration = SnackbarDuration.Short
             )
@@ -180,12 +190,12 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
 
     fun handleDone(thought: Thought) {
         thoughtViewModel.markThoughtDone(thought.id)
-        showUndoSnackbar("Thought marked as done", thought)
+        showUndoSnackbar("완료로 이동했습니다", thought)
     }
 
     fun handleDelete(thought: Thought) {
         thoughtViewModel.deleteThought(thought.id)
-        showUndoSnackbar("Thought deleted", thought)
+        showUndoSnackbar("생각을 삭제했습니다", thought)
     }
 
     fun toggleSelection(thoughtId: Long) {
@@ -211,19 +221,23 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
+                if (section != "thoughts") {
+                    CenterAlignedTopAppBar(title = { Text(if (section == "people") "사람 서랍" else "설정") })
+                } else {
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
                             if (selectedThoughtIds.isNotEmpty()) {
-                                "${selectedThoughtIds.size} selected"
+                                "${selectedThoughtIds.size}개 선택"
                             } else {
                                 when (currentTab) {
-                                    ThoughtTab.INBOX -> "Inbox"
-                                    ThoughtTab.TODAY -> "Today"
-                                    ThoughtTab.LATER -> "Later"
-                                    ThoughtTab.DONE -> "Done"
+                                    ThoughtTab.INBOX -> "생각서랍"
+                                    ThoughtTab.TODAY -> "오늘"
+                                    ThoughtTab.LATER -> "나중에"
+                                    ThoughtTab.DONE -> "완료"
                                 }
                             }
                         )
@@ -231,10 +245,10 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                     actions = {
                         if (selectedThoughtIds.isNotEmpty()) {
                             TextButton(onClick = ::deleteSelectedThoughts) {
-                                Text("Delete")
+                                Text("삭제")
                             }
                             TextButton(onClick = ::clearSelection) {
-                                Text("Cancel")
+                                Text("취소")
                             }
                         } else if (
                             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -253,6 +267,19 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                     }
                 )
 
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(ThoughtTab.INBOX to "미분류", ThoughtTab.TODAY to "오늘", ThoughtTab.LATER to "나중에", ThoughtTab.DONE to "완료").forEach { (tab, label) ->
+                        FilterChip(
+                            selected = currentTab == tab,
+                            onClick = { thoughtViewModel.updateSelectedTab(tab); isSearchExpanded = false },
+                            modifier = Modifier.testTag("tab_" + tab.name.lowercase()),
+                            label = { Text(label) }
+                        )
+                    }
+                }
                 SearchBar(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -268,7 +295,7 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                             onSearch = { isSearchExpanded = false },
                             expanded = isSearchExpanded,
                             onExpandedChange = { isSearchExpanded = it },
-                            placeholder = { Text("Search in current tab") }
+                            placeholder = { Text("생각 검색") }
                         )
                     },
                     expanded = isSearchExpanded,
@@ -286,57 +313,45 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                             selected = sortOption == ThoughtSortOption.RECENT,
                             onClick = { thoughtViewModel.setSortOption(ThoughtSortOption.RECENT) },
                             modifier = Modifier.testTag("sort_recent"),
-                            label = { Text("Recent") }
+                            label = { Text("최신순") }
                         )
                         FilterChip(
                             selected = sortOption == ThoughtSortOption.OLDEST,
                             onClick = { thoughtViewModel.setSortOption(ThoughtSortOption.OLDEST) },
                             modifier = Modifier.testTag("sort_oldest"),
-                            label = { Text("Oldest") }
+                            label = { Text("오래된순") }
                         )
                         FilterChip(
                             selected = sortOption == ThoughtSortOption.REMINDER,
                             onClick = { thoughtViewModel.setSortOption(ThoughtSortOption.REMINDER) },
                             modifier = Modifier.testTag("sort_reminder"),
-                            label = { Text("Reminder") }
+                            label = { Text("알림순") }
                         )
                     }
                 }
             }
+                }
         },
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
         },
+        floatingActionButton = {
+            if (section == "thoughts" && selectedThoughtIds.isEmpty()) {
+                FloatingActionButton(onClick = {
+                    context.startActivity(Intent(context, QuickAddActivity::class.java).putExtra(QuickAddActivity.EXTRA_CAPTURE_SOURCE, CaptureSource.APP.name))
+                }) { Text("＋", style = MaterialTheme.typography.headlineSmall) }
+            }
+        },
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(
-                    selected = currentTab == ThoughtTab.INBOX,
-                    onClick = { thoughtViewModel.updateSelectedTab(ThoughtTab.INBOX) },
-                    modifier = Modifier.testTag("tab_inbox"),
-                    icon = {},
-                    label = { Text("Inbox") }
-                )
-                NavigationBarItem(
-                    selected = currentTab == ThoughtTab.TODAY,
-                    onClick = { thoughtViewModel.updateSelectedTab(ThoughtTab.TODAY) },
-                    modifier = Modifier.testTag("tab_today"),
-                    icon = {},
-                    label = { Text("Today") }
-                )
-                NavigationBarItem(
-                    selected = currentTab == ThoughtTab.LATER,
-                    onClick = { thoughtViewModel.updateSelectedTab(ThoughtTab.LATER) },
-                    modifier = Modifier.testTag("tab_later"),
-                    icon = {},
-                    label = { Text("Later") }
-                )
-                NavigationBarItem(
-                    selected = currentTab == ThoughtTab.DONE,
-                    onClick = { thoughtViewModel.updateSelectedTab(ThoughtTab.DONE) },
-                    modifier = Modifier.testTag("tab_done"),
-                    icon = {},
-                    label = { Text("Done") }
-                )
+                listOf(Triple("thoughts", "▤", "생각"), Triple("people", "♙", "사람"), Triple("settings", "⚙", "설정")).forEach { (key, symbol, title) ->
+                    NavigationBarItem(
+                        selected = section == key,
+                        onClick = { section = key; clearSelection(); isSearchExpanded = false },
+                        icon = { Text(symbol, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(title) }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -345,7 +360,16 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (currentTab) {
+            when (section) {
+                "people" -> PeopleScreen()
+                "settings" -> SettingsScreen(onNotificationClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !CaptureNotificationManager.hasRuntimePermission(context)) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                    }
+                })
+                else -> when (currentTab) {
                 ThoughtTab.INBOX -> InboxScreen(
                     thoughts = inboxThoughts,
                     selectedThoughtIds = selectedThoughtIds,
