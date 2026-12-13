@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -83,7 +84,7 @@ class QuickAddActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        window.setSoftInputMode(if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN else WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
 
         setContent {
             BrainCleanTheme {
@@ -92,6 +93,7 @@ class QuickAddActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     QuickAddScreen(
                         voiceState = voiceState,
+                        startVoice = savedInstanceState == null && intent.getBooleanExtra(EXTRA_START_VOICE, false),
                         onVoiceClick = ::requestVoiceCapture,
                         onClose = ::finish,
                         onSave = { content, usedVoiceInput ->
@@ -140,12 +142,14 @@ class QuickAddActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_CAPTURE_SOURCE = "extra_capture_source"
+        const val EXTRA_START_VOICE = "extra_start_voice"
     }
 }
 
 @Composable
 private fun QuickAddScreen(
     voiceState: VoiceCaptureState,
+    startVoice: Boolean,
     onVoiceClick: () -> Unit,
     onClose: () -> Unit,
     onSave: (String, Boolean) -> Unit
@@ -156,8 +160,13 @@ private fun QuickAddScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        if (startVoice) {
+            keyboardController?.hide()
+            onVoiceClick()
+        } else {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
 
     LaunchedEffect(voiceState) {
@@ -199,7 +208,7 @@ private fun QuickAddScreen(
                 onVoiceClick()
             },
             enabled = voiceState !is VoiceCaptureState.Listening,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
         ) {
             Text(
                 when (voiceState) {
