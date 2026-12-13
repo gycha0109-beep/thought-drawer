@@ -75,7 +75,7 @@ class BrainCleanAppUiTest {
 
     private fun moveNewestInboxThoughtToToday() {
         composeRule.onAllNodes(
-            matcher = hasText("Today") and
+            matcher = hasText("오늘") and
                 hasClickAction() and
                 hasAnyAncestor(hasTestTag("inbox_list"))
         )[0].performClick()
