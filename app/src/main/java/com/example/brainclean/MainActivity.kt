@@ -426,3 +426,4 @@ fun BrainCleanApp(thoughtViewModel: ThoughtViewModel) {
         }
     }
 }
+}
