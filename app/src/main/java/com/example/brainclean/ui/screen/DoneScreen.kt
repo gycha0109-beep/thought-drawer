@@ -31,25 +31,23 @@ fun DoneScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text("Done")
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 16.dp)
                 .testTag("done_list"),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(thoughts, key = { it.id }) { thought ->
                 ThoughtItem(
                     thought = thought,
-                    metadataText = formatThoughtTimestamp("Completed", thought.completedAt),
+                    metadataText = formatThoughtTimestamp("완료", thought.completedAt),
                     isSelectionMode = selectedThoughtIds.isNotEmpty(),
                     isSelected = thought.id in selectedThoughtIds,
                     onToggleSelection = { onToggleSelection(thought.id) },
                     onStartSelection = { onStartSelection(thought.id) },
-                    firstButtonText = "Inbox",
+                    firstButtonText = "미분류",
                     onFirstClick = { onMoveToInbox(thought.id) },
                     onDoneClick = {},
                     onDeleteClick = { onDeleteThought(thought) },
